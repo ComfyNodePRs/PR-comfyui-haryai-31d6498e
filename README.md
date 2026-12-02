@@ -1,87 +1,77 @@
-# Seedance 2.5, Seedream and Nano Banana in ComfyUI (HaryAI)
+# HaryAI for ComfyUI: Seedance video, Seedream and Nano Banana images, DeepSeek chat
 
 [中文](README.zh-CN.md)
 
-ComfyUI nodes for ByteDance's Seedance 2.5 video and for Seedream 5.5 and Nano Banana images, through [HaryAI](https://haryai.com/en/seedance-2-5-comfyui?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui). Seedance 2.5 costs 12% less than BytePlus's official price, Seedream 20% less and Nano Banana 50% less. No BytePlus or Google account and no Comfy credits: it bills your HaryAI balance. ComfyUI's built-in Seedance nodes charge about 1.4 times the official price in Comfy credits; the same model (Seedance 2.5 Unlocked) costs 34% less here.
+ComfyUI nodes for [HaryAI](https://haryai.com/en/seedance-2-5-comfyui?utm_source=github&utm_medium=readme&utm_campaign=comfyui-haryai)'s models: ByteDance's Seedance video at 12% off the official price, Seedream 5.5 at 20% off and Nano Banana 2.1 at 50% off, and DeepSeek chat at 55% off, all billed to your HaryAI balance. No BytePlus, Google or DeepSeek account and no Comfy credits. ComfyUI's built-in Seedance nodes charge about 1.4 times the official price in Comfy credits; the same model (Seedance 2.5 Unlock) costs 34% less here.
 
-**Seedance 2.5 (HaryAI)**, under HaryAI/video:
-
-- text to video
-- image to video from a first frame, optionally with a last frame
-- reference images that keep a character or a product (up to 30; Flash 10)
-- reference videos to follow for motion, camera or style, or to edit or extend (up to 3 inputs, together up to 30 s)
-- reference audio: music or a voice to follow (up to 3 inputs, together up to 30 s)
-- generated sound, and spoken lines with lip sync
-- draft mode: a 480p draft at the 480p price, then the 1080p final from the draft you like (Seedance 2.5, not Flash)
-- outputs a standard VIDEO with a preview on the node, the task id, and the clip's last frame as an IMAGE to start the next clip from
-
-**Seedance 2.5 Draft to Final (HaryAI)** renders the 1080p final of a draft from its task id. It keeps the draft's prompt, references, duration and ratio.
-
-**Seedream / Nano Banana (HaryAI)**, under HaryAI/image:
-
-- Seedream 5.5, Nano Banana 2.1 and Nano Banana 2
-- text to image, and reference images or an image to edit (up to 14)
-- outputs a standard IMAGE batch
+| Node | Category | What it does |
+|---|---|---|
+| HaryAI Video (Seedance) | HaryAI/video | Seedance 2.5, Seedance 2.5 Unlock, Seedance 2.5 Flash and Seedance 2.5 Flash Unlock: text to video, first and last frame, reference images, videos and audio, sound and lip sync, draft mode. Outputs the VIDEO (previewed on the node), the task id and the last frame as an IMAGE |
+| HaryAI Video Draft to Final | HaryAI/video | The 1080p final of a draft, from its task id |
+| HaryAI Image (Seedream, Nano Banana) | HaryAI/image | Seedream 5.5, Nano Banana 2.1 and Nano Banana 2: text to image, reference images or an image to edit (up to 14). Outputs an IMAGE batch |
+| HaryAI Chat (DeepSeek) | HaryAI/chat | DeepSeek V4.1 Flash and DeepSeek V4 Pro: writes video prompts, storyboards and shot lists inside the workflow. Outputs the reply as text for any prompt input; DeepSeek V4.1 Flash can also look at images |
 
 ## Install
 
-In ComfyUI Manager choose **Install via Git URL** and paste `https://github.com/haryai-com/seedance-comfyui`. Or:
-
 ```sh
 cd ComfyUI/custom_nodes
-git clone https://github.com/haryai-com/seedance-comfyui
+git clone https://github.com/haryai-com/comfyui-haryai
 ```
 
-No extra Python packages. Restart ComfyUI.
-
-## Example workflows
-
-In ComfyUI open **Workflow → Browse Templates** and pick **seedance-comfyui**: text to video at 480p with Flash, image to video from a first frame, reference images that keep a character, a draft and then its 1080p final, and continuing a shot from the last frame. Fill in `api_key` before you run one.
+Or in ComfyUI Manager, **Install via Git URL** with `https://github.com/haryai-com/comfyui-haryai`. No extra Python packages. Restart ComfyUI.
 
 ## Key
 
-Copy a key from your [HaryAI account page](https://haryai.com/en/dashboard?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui) into the node's `api_key` field. It is saved inside the workflow file, so clear it before you share a workflow.
+Copy a key from your [HaryAI account page](https://haryai.com/en/dashboard?utm_source=github&utm_medium=readme&utm_campaign=comfyui-haryai) into each node's `api_key` field. It is saved inside the workflow file, so clear it before you share a workflow.
+
+## Example workflows
+
+In ComfyUI open **Workflow → Browse Templates** and pick **comfyui-haryai**: text to video 480p (Flash), chat writes the prompt, then video, image to video from a first frame, reference images keep a character, draft first then the 1080p final and continue a shot from the last frame. Fill in `api_key` before you run one.
 
 ## Video inputs
 
 | Input | What it does |
 |---|---|
-| prompt | Subject, action, camera, light, style. Put spoken lines in quotes and turn on generate_audio |
-| model | Seedance 2.5, or Seedance 2.5 Flash for cheaper drafts |
-| resolution | 480p, 720p, 1080p (Flash: 480p and 720p) |
-| ratio | 16:9, 9:16, 1:1, 4:3, 3:4, 21:9 |
-| duration | 4 to 30 seconds |
+| prompt | Subject, action, camera, light, style. Put spoken lines in quotes and turn on generate_audio. Refer to references as image 1, video 1, audio 1 |
+| model | Seedance 2.5 (480p, 720p, 1080p, 4 to 30 s), Seedance 2.5 Unlock (480p, 720p, 1080p, 4 to 30 s), Seedance 2.5 Flash (480p, 720p, 4 to 30 s) and Seedance 2.5 Flash Unlock (480p, 720p, 4 to 30 s). Unlock: the same model with fewer content limits, at a smaller discount |
+| resolution, ratio, duration | Billed per second of output |
 | generate_audio | Sound and speech |
-| seed | Change it to make a new clip from the same inputs. ComfyUI reuses a cached result otherwise. Not sent to the model |
+| draft | Seedance 2.5 and Seedance 2.5 Unlock: a 480p draft at the 480p price. Connect task_id to Draft to Final for the 1080p video |
+| seed | Change it to run again with the same inputs. ComfyUI reuses a cached result otherwise. Not sent to the model |
 | first_frame, last_frame | Image to video |
-| reference_images | A batch of up to 30 images (Flash: 10). Not together with first and last frame |
-| reference_video_1 to 3 | Videos to follow or to edit or extend: each 2 s or longer and at least 480p, together up to 30 s. Their seconds are billed as input |
+| reference_images | A batch of images that keep a character or product (Seedance 2.5 30, Seedance 2.5 Unlock 30, Seedance 2.5 Flash 10, Seedance 2.5 Flash Unlock 10) |
+| reference_video_1 to 3 | Videos to follow or to edit or extend: each 2 s or longer and at least 480p, together up to 30 s, billed as input seconds |
 | reference_audio_1 to 3 | Music or a voice: each 2 s or longer, together up to 30 s |
-| draft | Seedance 2.5 only: a 480p draft whatever resolution says. Connect task_id to Draft to Final for the 1080p video |
 
-Refer to references in the prompt as image 1, video 1, audio 1. The clip is also saved to `ComfyUI/output/haryai/<task id>.mp4`.
+The clip is also saved to `ComfyUI/output/haryai/<task id>.mp4`.
 
-## Image inputs
+## Chat inputs
 
 | Input | What it does |
 |---|---|
-| prompt | What to draw, or what to change in the images. Refer to them as Image 1, Image 2 |
-| model | Seedream 5.5, Nano Banana 2.1, Nano Banana 2 |
-| size | Seedream: 1K, 1.5K, 2K. Nano Banana: 1K, 2K, 4K |
-| ratio | 1:1, 3:4, 4:3, 9:16, 16:9, 2:3, 3:2, 21:9 |
-| count | 1 to 4 images (Seedream; Nano Banana makes one) |
-| images | Reference images or the image to edit, a batch of up to 14 |
+| prompt | What you want written |
+| model | DeepSeek V4.1 Flash or DeepSeek V4 Pro |
+| system | Standing instructions, for example "Write one Seedance video prompt: subject, action, camera, light, style. Reply with the prompt only." |
+| temperature, max_tokens | How varied, and the longest reply |
+| images | Images for the model to look at (DeepSeek V4.1 Flash) |
 
 ## Cost
 
-From your HaryAI balance. Video per second: Seedance 2.5 at 720p $0.203, Seedance 2.5 Flash at 480p $0.059. Images: Seedream 5.5 1K $0.016, Nano Banana 2.1 1K $0.0168. A failed or moderated request is not charged. All prices: [pricing](https://haryai.com/en/pricing?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui).
+From your HaryAI balance. Video per second: Seedance 2.5 at 720p $0.203, Seedance 2.5 Flash at 480p $0.059. Images: Seedream 5.5 1K $0.016, Nano Banana 2.1 1K $0.0168. Chat: DeepSeek V4.1 Flash $0.135 per million input tokens and $0.54 per million output tokens, so a prompt costs a small fraction of a cent. A failed or moderated request is not charged. All prices: [pricing](https://haryai.com/en/pricing?utm_source=github&utm_medium=readme&utm_campaign=comfyui-haryai).
+
+## Q&A
+
+**Does it use Comfy credits?** No. It calls HaryAI's API with your HaryAI key and bills your HaryAI balance.
+
+**How is it different from ComfyUI's built-in Seedance nodes?** Those bill Comfy credits at about 1.4 times the official price. Here the same model costs 34% less, and the pack adds image and chat nodes on the same balance.
+
+**I installed seedance-comfyui before.** It keeps working. This package replaces it and can be installed beside it; the node names differ.
 
 ## Related
 
-- [seedance-2.5-api](https://github.com/haryai-com/seedance-2.5-api): the API, curl examples, Q&A
-- [seedance-skill](https://github.com/haryai-com/seedance-skill): Seedance 2.5 as a Claude Code and Codex skill
-- [n8n-nodes-haryai](https://github.com/haryai-com/n8n-nodes-haryai): the same in n8n (npm `n8n-nodes-haryai`)
-- [nano-banana-api](https://github.com/haryai-com/nano-banana-api): Nano Banana 2.1 and 2 through the OpenAI images API or Gemini's own format
-- API reference: [docs/video.md](https://haryai.com/docs/video.md), [docs/image.md](https://haryai.com/docs/image.md)
+- [seedance-2.5-api](https://github.com/haryai-com/seedance-2.5-api): the Seedance API, curl examples, Q&A
+- [nano-banana-api](https://github.com/haryai-com/nano-banana-api): Nano Banana through the OpenAI images API or Gemini's own format
+- [n8n-nodes-haryai](https://github.com/haryai-com/n8n-nodes-haryai): the same in n8n
+- API reference: [video](https://haryai.com/docs/video.md), [images](https://haryai.com/docs/image.md), [chat](https://haryai.com/docs/api.md)
 
 MIT. Prices as of 2026-12-02.

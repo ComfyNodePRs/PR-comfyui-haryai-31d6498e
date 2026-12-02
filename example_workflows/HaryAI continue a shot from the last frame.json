@@ -4,46 +4,107 @@
   "nodes": [
     {
       "id": 1,
-      "type": "LoadImage",
+      "type": "HaryAI_Video",
       "pos": [
         80,
         100
       ],
       "size": [
-        320,
-        360
+        420,
+        560
       ],
       "flags": {},
       "order": 0,
       "mode": 0,
-      "inputs": [],
+      "inputs": [
+        {
+          "name": "first_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "last_frame",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "reference_images",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "reference_video_1",
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "name": "reference_video_2",
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "name": "reference_video_3",
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "name": "reference_audio_1",
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "reference_audio_2",
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "reference_audio_3",
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
       "outputs": [
         {
-          "name": "IMAGE",
+          "name": "video",
+          "type": "VIDEO",
+          "links": []
+        },
+        {
+          "name": "task_id",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "last_frame",
           "type": "IMAGE",
           "links": [
             1
           ]
-        },
-        {
-          "name": "MASK",
-          "type": "MASK",
-          "links": []
         }
       ],
       "properties": {
-        "Node name for S&R": "LoadImage"
+        "Node name for S&R": "HaryAI_Video",
+        "cnr_id": "comfyui-haryai",
+        "ver": "1.0.0"
       },
       "widgets_values": [
-        "example.png",
-        "image"
+        "A cyclist rides along a coastal road at golden hour, tracking shot from the side.",
+        "Seedance 2.5 Flash",
+        "480p",
+        "16:9",
+        5,
+        false,
+        false,
+        0,
+        "fixed",
+        ""
       ]
     },
     {
       "id": 2,
-      "type": "HaryAISeedance",
+      "type": "HaryAI_Video",
       "pos": [
-        460,
+        560,
         100
       ],
       "size": [
@@ -118,21 +179,21 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "HaryAISeedance",
-        "cnr_id": "seedance-comfyui",
-        "ver": "0.4.0"
+        "Node name for S&R": "HaryAI_Video",
+        "cnr_id": "comfyui-haryai",
+        "ver": "1.0.0"
       },
       "widgets_values": [
-        "The scene comes alive: soft wind, slow push-in, natural light.",
+        "The cyclist stops at a lookout and takes off the helmet, the camera circles slowly.",
         "Seedance 2.5 Flash",
         "480p",
         "16:9",
         5,
         false,
+        false,
         0,
         "fixed",
-        "",
-        false
+        ""
       ]
     }
   ],
@@ -140,7 +201,7 @@
     [
       1,
       1,
-      0,
+      2,
       2,
       0,
       "IMAGE"

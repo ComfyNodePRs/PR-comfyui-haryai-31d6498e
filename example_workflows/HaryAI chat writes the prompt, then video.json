@@ -1,10 +1,10 @@
 {
-  "last_node_id": 2,
-  "last_link_id": 1,
+  "last_node_id": 3,
+  "last_link_id": 2,
   "nodes": [
     {
       "id": 1,
-      "type": "HaryAISeedance",
+      "type": "HaryAI_Chat",
       "pos": [
         80,
         100
@@ -18,107 +18,83 @@
       "mode": 0,
       "inputs": [
         {
-          "name": "first_frame",
+          "name": "images",
           "type": "IMAGE",
-          "link": null
-        },
-        {
-          "name": "last_frame",
-          "type": "IMAGE",
-          "link": null
-        },
-        {
-          "name": "reference_images",
-          "type": "IMAGE",
-          "link": null
-        },
-        {
-          "name": "reference_video_1",
-          "type": "VIDEO",
-          "link": null
-        },
-        {
-          "name": "reference_video_2",
-          "type": "VIDEO",
-          "link": null
-        },
-        {
-          "name": "reference_video_3",
-          "type": "VIDEO",
-          "link": null
-        },
-        {
-          "name": "reference_audio_1",
-          "type": "AUDIO",
-          "link": null
-        },
-        {
-          "name": "reference_audio_2",
-          "type": "AUDIO",
-          "link": null
-        },
-        {
-          "name": "reference_audio_3",
-          "type": "AUDIO",
           "link": null
         }
       ],
       "outputs": [
         {
-          "name": "video",
-          "type": "VIDEO",
-          "links": []
-        },
-        {
-          "name": "task_id",
+          "name": "text",
           "type": "STRING",
-          "links": []
-        },
-        {
-          "name": "last_frame",
-          "type": "IMAGE",
           "links": [
-            1
+            1,
+            2
           ]
         }
       ],
       "properties": {
-        "Node name for S&R": "HaryAISeedance",
-        "cnr_id": "seedance-comfyui",
-        "ver": "0.4.0"
+        "Node name for S&R": "HaryAI_Chat",
+        "cnr_id": "comfyui-haryai",
+        "ver": "1.0.0"
       },
       "widgets_values": [
-        "A cyclist rides along a coastal road at golden hour, tracking shot from the side.",
-        "Seedance 2.5 Flash",
-        "480p",
-        "16:9",
-        5,
-        false,
+        "A street food vendor in Bangkok at night, 5 seconds.",
+        "DeepSeek V4.1 Flash",
+        "Write one video prompt in English for Seedance: subject, action, camera movement, light, style, in two or three sentences. Reply with the prompt only.",
+        1,
+        1024,
         0,
         "fixed",
-        "",
-        false
+        ""
       ]
     },
     {
       "id": 2,
-      "type": "HaryAISeedance",
+      "type": "PreviewAny",
       "pos": [
         560,
         100
       ],
       "size": [
         420,
-        560
+        200
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "inputs": [
         {
+          "name": "source",
+          "type": "*",
+          "link": 1
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 3,
+      "type": "HaryAI_Video",
+      "pos": [
+        560,
+        340
+      ],
+      "size": [
+        420,
+        560
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
           "name": "first_frame",
           "type": "IMAGE",
-          "link": 1
+          "link": null
         },
         {
           "name": "last_frame",
@@ -159,6 +135,14 @@
           "name": "reference_audio_3",
           "type": "AUDIO",
           "link": null
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": 2
         }
       ],
       "outputs": [
@@ -179,21 +163,21 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "HaryAISeedance",
-        "cnr_id": "seedance-comfyui",
-        "ver": "0.4.0"
+        "Node name for S&R": "HaryAI_Video",
+        "cnr_id": "comfyui-haryai",
+        "ver": "1.0.0"
       },
       "widgets_values": [
-        "The cyclist stops at the cliff edge and looks at the sea, the camera circles slowly around them.",
+        "",
         "Seedance 2.5 Flash",
         "480p",
         "16:9",
         5,
         false,
+        false,
         0,
         "fixed",
-        "",
-        false
+        ""
       ]
     }
   ],
@@ -201,10 +185,18 @@
     [
       1,
       1,
-      2,
+      0,
       2,
       0,
-      "IMAGE"
+      "STRING"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      9,
+      "STRING"
     ]
   ],
   "groups": [],

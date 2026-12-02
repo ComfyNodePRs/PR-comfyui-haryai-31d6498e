@@ -41,7 +41,7 @@
     },
     {
       "id": 2,
-      "type": "HaryAISeedance",
+      "type": "HaryAI_Video",
       "pos": [
         460,
         100
@@ -57,7 +57,7 @@
         {
           "name": "first_frame",
           "type": "IMAGE",
-          "link": null
+          "link": 1
         },
         {
           "name": "last_frame",
@@ -67,7 +67,7 @@
         {
           "name": "reference_images",
           "type": "IMAGE",
-          "link": 1
+          "link": null
         },
         {
           "name": "reference_video_1",
@@ -118,21 +118,21 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "HaryAISeedance",
-        "cnr_id": "seedance-comfyui",
-        "ver": "0.4.0"
+        "Node name for S&R": "HaryAI_Video",
+        "cnr_id": "comfyui-haryai",
+        "ver": "1.0.0"
       },
       "widgets_values": [
-        "The character in image 1 walks into a small cafe and orders a coffee, handheld camera, warm light.",
+        "The person in the photo turns to the camera and smiles, slow push in.",
         "Seedance 2.5 Flash",
         "480p",
         "16:9",
         5,
         false,
+        false,
         0,
         "fixed",
-        "",
-        false
+        ""
       ]
     }
   ],
@@ -142,7 +142,7 @@
       1,
       0,
       2,
-      2,
+      0,
       "IMAGE"
     ]
   ],

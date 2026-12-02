@@ -4,9 +4,9 @@
   "nodes": [
     {
       "id": 1,
-      "type": "HaryAISeedance",
+      "type": "HaryAI_Video",
       "pos": [
-        100,
+        80,
         100
       ],
       "size": [
@@ -81,21 +81,21 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "HaryAISeedance",
-        "cnr_id": "seedance-comfyui",
-        "ver": "0.4.0"
+        "Node name for S&R": "HaryAI_Video",
+        "cnr_id": "comfyui-haryai",
+        "ver": "1.0.0"
       },
       "widgets_values": [
-        "A paper boat sailing down a rain gutter, close up, morning light, the camera follows it slowly.",
+        "A paper boat sails down a rain gutter, close up, morning light.",
         "Seedance 2.5 Flash",
         "480p",
         "16:9",
         5,
         false,
+        false,
         0,
         "fixed",
-        "",
-        false
+        ""
       ]
     }
   ],

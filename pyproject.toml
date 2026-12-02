@@ -1,15 +1,15 @@
 [project]
-name = "seedance-comfyui"
-description = "Seedance 2.5 video and Seedream 5.5 / Nano Banana images in ComfyUI through HaryAI: text to video, first and last frame, reference images, videos and audio, sound, draft then 1080p final, last frame for the next clip; text to image and edits. No BytePlus or Google account needed."
-version = "0.4.0"
+name = "comfyui-haryai"
+description = "HaryAI's models in ComfyUI: Seedance video (text, first and last frame, reference images, videos and audio, draft), Seedream and Nano Banana images, and DeepSeek chat for writing prompts and storyboards. Billed to your HaryAI balance at a discount off the official prices; no Comfy credits."
+version = "1.0.0"
 license = { file = "LICENSE" }
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/haryai-com/seedance-comfyui"
-Documentation = "https://haryai.com/en/seedance-2-5-comfyui?utm_source=comfy-registry&utm_medium=listing&utm_campaign=seedance-comfyui"
+Repository = "https://github.com/haryai-com/comfyui-haryai"
+Documentation = "https://haryai.com/en/seedance-2-5-comfyui?utm_source=comfy-registry&utm_medium=listing&utm_campaign=comfyui-haryai"
 
 [tool.comfy]
 PublisherId = "haryai"
-DisplayName = "Seedance 2.5, Seedream, Nano Banana (HaryAI)"
+DisplayName = "HaryAI"
 Icon = ""
