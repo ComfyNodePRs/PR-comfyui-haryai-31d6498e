@@ -2,7 +2,7 @@
 
 [中文](README.zh-CN.md)
 
-ComfyUI nodes for ByteDance's Seedance 2.5 video and for Seedream 5.5 and Nano Banana images, through [HaryAI](https://haryai.com/en/seedance-2-5-comfyui?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui). Seedance 2.5 costs 12% less than BytePlus's official price, Seedream 20% less and Nano Banana 50% less. No BytePlus or Google account and no Comfy credits: it bills your HaryAI balance.
+ComfyUI nodes for ByteDance's Seedance 2.5 video and for Seedream 5.5 and Nano Banana images, through [HaryAI](https://haryai.com/en/seedance-2-5-comfyui?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui). Seedance 2.5 costs 12% less than BytePlus's official price, Seedream 20% less and Nano Banana 50% less. No BytePlus or Google account and no Comfy credits: it bills your HaryAI balance. ComfyUI's built-in Seedance nodes charge about 1.4 times the official price in Comfy credits; the same model (Seedance 2.5 Unlocked) costs 34% less here.
 
 **Seedance 2.5 (HaryAI)**, under HaryAI/video:
 
