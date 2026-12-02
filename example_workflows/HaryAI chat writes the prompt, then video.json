@@ -43,7 +43,7 @@
         "DeepSeek V4.1 Flash",
         "Write one video prompt in English for Seedance: subject, action, camera movement, light, style, in two or three sentences. Reply with the prompt only.",
         1,
-        1024,
+        4096,
         0,
         "fixed",
         ""
