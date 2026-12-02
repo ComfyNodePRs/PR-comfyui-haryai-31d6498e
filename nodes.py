@@ -1,7 +1,7 @@
 """HaryAI models as ComfyUI nodes: Seedance 2.5 video (Volcengine / BytePlus
 ModelArk format) and Seedream 5.5 / Nano Banana images (OpenAI images format).
 
-Standard library only. The key is the node's api_key field (saved inside the
+Standard library plus what ComfyUI ships (torch, numpy, PIL, av). The key is the node's api_key field (saved inside the
 workflow file). API reference: https://haryai.com/docs/video.md and
 https://haryai.com/docs/image.md
 """
@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import wave
 
 import numpy as np
 import torch
@@ -32,8 +33,18 @@ MODELS = {
     "Seedance 2.5 Flash Unlocked (fewer content limits)": "dreamina-seedance-2-5-flash-261115",
 }
 RESOLUTIONS = {name: ["480p", "720p"] if "Flash" in name else ["480p", "720p", "1080p"] for name in MODELS}
-# Reference images per request (Volcengine Ark, "创建视频生成任务").
-MAX_REFERENCES = {name: 10 if "Flash" in name else 30 for name in MODELS}
+# References per request (Volcengine Ark, "创建视频生成任务").
+REFERENCES = {name: {"image": 10, "video": 5, "audio": 5} if "Flash" in name else {"image": 30, "video": 10, "audio": 10}
+              for name in MODELS}
+# Each reference video or audio clip is at least 2 s, together at most 30 s;
+# a reference video has 409,600 to 8,295,044 pixels (854x480 is enough).
+REF_MIN_SECONDS, REF_TOTAL_SECONDS = 2, 30
+REF_MIN_PIXELS, REF_MAX_PIXELS = 409_600, 8_295_044
+# Reference files go inline as data URIs; keep the request well under the
+# 64 MB some proxies refuse.
+REF_MAX_BYTES = 45 * 1024 * 1024
+# Draft mode (a 480p draft, then the 1080p final): Seedance 2.5, not Flash.
+DRAFT_MODELS = [name for name in MODELS if "Flash" not in name]
 RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
 
 IMAGE_MODELS = {
@@ -91,6 +102,100 @@ def _video_output(path):
         return path
 
 
+def _video_bytes(video, index):
+    """A ComfyUI VIDEO as MP4 bytes, with its duration and size, checked against the reference limits."""
+    try:
+        seconds = float(video.get_duration())
+        w, h = video.get_dimensions()
+    except Exception as e:
+        raise ValueError(f"Reference video {index}: can't read its length or size ({e}).")
+    if seconds < REF_MIN_SECONDS:
+        raise ValueError(f"Reference video {index} is {seconds:.1f} s; each one needs at least {REF_MIN_SECONDS} s.")
+    if not REF_MIN_PIXELS <= w * h <= REF_MAX_PIXELS:
+        raise ValueError(f"Reference video {index} is {w}x{h}; it needs at least 480p (854x480) and at most 4K.")
+    from comfy_api.util import VideoCodec, VideoContainer
+    buf = io.BytesIO()
+    try:
+        video.save_to(buf, format=VideoContainer.MP4, codec=VideoCodec.H264)
+    except Exception as e:
+        raise ValueError(f"Reference video {index} can't be saved as MP4 ({e}). Re-export it as MP4 (H.264).")
+    return buf.getvalue(), seconds
+
+
+def _wav_bytes(audio, index):
+    """A ComfyUI AUDIO as 16-bit WAV bytes and its duration."""
+    waveform, rate = audio["waveform"], int(audio["sample_rate"])
+    samples = waveform[0].cpu().float().clamp(-1, 1).numpy()  # (channels, n)
+    seconds = samples.shape[1] / rate
+    if seconds < REF_MIN_SECONDS:
+        raise ValueError(f"Reference audio {index} is {seconds:.1f} s; each one needs at least {REF_MIN_SECONDS} s.")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(samples.shape[0])
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((samples.T * 32767).astype("<i2").tobytes())
+    return buf.getvalue(), seconds
+
+
+def _last_frame(path):
+    """The last frame of a video file as a ComfyUI IMAGE batch of one."""
+    import av
+    with av.open(path) as c:
+        if c.duration:  # jump near the end instead of decoding the whole clip
+            c.seek(max(0, c.duration - 1_500_000))
+        last = None
+        for frame in c.decode(video=0):
+            last = frame
+    arr = last.to_ndarray(format="rgb24").astype(np.float32) / 255.0
+    return torch.from_numpy(arr)[None,]
+
+
+def _run_task(key, body, label):
+    """Submit a Seedance task, wait for it, save the video. Returns (video, task_id, last_frame)."""
+    status, out = _request("POST", f"{VIDEO_BASE}/contents/generations/tasks", key, body, timeout=600)
+    if status != 200 or "id" not in out:
+        raise RuntimeError(f"Submit failed ({status}): {json.dumps(out)}")
+    task_id = out["id"]
+    print(f"[HaryAI {label}] task {task_id} submitted")
+
+    # Poll every 10 s. Dropped connections, 429 and 5xx are retried: the task keeps running.
+    while True:
+        for _ in range(10):
+            _interrupted()
+            time.sleep(1)
+        try:
+            status, task = _request("GET", f"{VIDEO_BASE}/contents/generations/tasks/{task_id}", key)
+        except (urllib.error.URLError, OSError, TimeoutError):
+            continue
+        if status == 429 or status >= 500:
+            continue
+        if status != 200:
+            raise RuntimeError(f"Query failed ({status}): {json.dumps(task)}")
+        if task.get("status") == "failed":
+            # Failed and moderated tasks are refunded in full.
+            raise RuntimeError(f"Seedance task failed: {json.dumps(task.get('error'))}. Change the prompt or references and run again.")
+        if task.get("status") == "succeeded":
+            break
+
+    # The link needs no key, redirects to storage and expires after 24 hours.
+    out_dir = os.path.join(folder_paths.get_output_directory(), "haryai")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"{task_id}.mp4")
+    for attempt in range(5):
+        try:
+            urllib.request.urlretrieve(task["content"]["video_url"], path)
+            break
+        except (urllib.error.URLError, OSError):
+            if attempt == 4:
+                raise
+            time.sleep(5)
+    print(f"[HaryAI {label}] saved {path}")
+    # Shown on the node like Save Video's preview; the file is already in output/haryai.
+    preview = {"images": [{"filename": os.path.basename(path), "subfolder": "haryai", "type": "output"}], "animated": (True,)}
+    return {"ui": preview, "result": (_video_output(path), task_id, _last_frame(path))}
+
+
 def _seedream_size(ratio, size):
     """WIDTHxHEIGHT for Seedream at a ratio and size, in multiples of 16."""
     rw, rh = (int(x) for x in ratio.split(":"))
@@ -116,10 +221,11 @@ def _multipart(fields, files):
 class HaryAISeedance:
     @classmethod
     def INPUT_TYPES(cls):
+        # New inputs go last: saved workflows store widget values and links by position.
         return {
             "required": {
                 "prompt": ("STRING", {"multiline": True, "default": "",
-                                      "tooltip": "Subject, action, camera, light, style. Spoken lines in quotes (turn on generate_audio)."}),
+                                      "tooltip": "Subject, action, camera, light, style. Spoken lines in quotes (turn on generate_audio). Refer to references as image 1, video 1, audio 1."}),
                 "model": (list(MODELS), {"default": "Seedance 2.5"}),
                 "resolution": (["480p", "720p", "1080p"], {"default": "720p", "tooltip": "Flash has 480p and 720p only."}),
                 "ratio": (RATIOS, {"default": "16:9"}),
@@ -133,28 +239,48 @@ class HaryAISeedance:
                 "last_frame": ("IMAGE", {"tooltip": "Used together with first_frame."}),
                 "reference_images": ("IMAGE", {"tooltip": "A batch of images that keep a character or product: up to 30 (Flash: 10). Not together with first/last frame."}),
                 "api_key": ("STRING", {"default": "", "tooltip": "Your HaryAI key. It is saved in the workflow file: clear it before you share one."}),
+                **{f"reference_video_{i}": ("VIDEO", {"tooltip": "A video to follow for motion, camera or style, or to edit or extend: 2 s or longer, at least 480p. Reference videos together up to 30 s; billed as input seconds."})
+                   for i in (1, 2, 3)},
+                **{f"reference_audio_{i}": ("AUDIO", {"tooltip": "Music or a voice to follow: 2 s or longer, all reference audio together up to 30 s."})
+                   for i in (1, 2, 3)},
+                "draft": ("BOOLEAN", {"default": False, "tooltip": "Seedance 2.5 only (not Flash): a 480p draft at the 480p price, whatever resolution says. If you like it, connect task_id to Seedance 2.5 Draft to Final for the 1080p video."}),
             },
         }
 
-    RETURN_TYPES = ("VIDEO", "STRING")
-    RETURN_NAMES = ("video", "task_id")
+    RETURN_TYPES = ("VIDEO", "STRING", "IMAGE")
+    RETURN_NAMES = ("video", "task_id", "last_frame")
+    OUTPUT_NODE = True
+    OUTPUT_TOOLTIPS = ("The video, also saved in output/haryai.", "The task id (for Draft to Final).",
+                       "The clip's last frame: connect it to first_frame of the next clip to continue the shot.")
     FUNCTION = "run"
     CATEGORY = "HaryAI/video"
-    DESCRIPTION = "Seedance 2.5 and Seedance 2.5 Flash through HaryAI (https://haryai.com). Text to video, first and last frame, reference images, sound."
+    DESCRIPTION = "Seedance 2.5 and Seedance 2.5 Flash through HaryAI (https://haryai.com). Text to video, first and last frame, reference images, videos and audio, sound, draft mode."
 
     def run(self, prompt, model, resolution, ratio, duration, generate_audio, seed,
-            first_frame=None, last_frame=None, reference_images=None, api_key=""):
+            first_frame=None, last_frame=None, reference_images=None, api_key="", draft=False, **refs):
         key = (api_key or "").strip()
         if not key:
             raise ValueError(NO_KEY)
         if not prompt.strip():
             raise ValueError("The prompt is empty.")
+        videos = [refs[f"reference_video_{i}"] for i in (1, 2, 3) if refs.get(f"reference_video_{i}") is not None]
+        audios = [refs[f"reference_audio_{i}"] for i in (1, 2, 3) if refs.get(f"reference_audio_{i}") is not None]
+        if draft:
+            if model not in DRAFT_MODELS:
+                raise ValueError(f"{model} has no draft mode; Seedance 2.5 has it, not Flash.")
+            resolution = "480p"
         if resolution not in RESOLUTIONS[model]:
             raise ValueError(f"{model} has {', '.join(RESOLUTIONS[model])} only.")
-        if reference_images is not None and (first_frame is not None or last_frame is not None):
-            raise ValueError("Use either first_frame/last_frame or reference_images, not both.")
+        frames = first_frame is not None or last_frame is not None
+        if frames and (reference_images is not None or videos or audios):
+            raise ValueError("Use either first_frame/last_frame or references (images, videos, audio), not both.")
         if last_frame is not None and first_frame is None:
             raise ValueError("last_frame needs first_frame.")
+        limits = REFERENCES[model]
+        if reference_images is not None and reference_images.shape[0] > limits["image"]:
+            raise ValueError(f"{model} takes at most {limits['image']} reference images.")
+        if len(videos) > limits["video"] or len(audios) > limits["audio"]:
+            raise ValueError(f"{model} takes at most {limits['video']} reference videos and {limits['audio']} audio clips.")
 
         content = [{"type": "text", "text": prompt}]
         if first_frame is not None:
@@ -162,53 +288,63 @@ class HaryAISeedance:
         if last_frame is not None:
             content.append({"type": "image_url", "image_url": {"url": _data_uri(last_frame[0])}, "role": "last_frame"})
         if reference_images is not None:
-            if reference_images.shape[0] > MAX_REFERENCES[model]:
-                raise ValueError(f"{model} takes at most {MAX_REFERENCES[model]} reference images.")
             for img in reference_images:
                 content.append({"type": "image_url", "image_url": {"url": _data_uri(img)}, "role": "reference_image"})
+        # Lengths first, so a set that's too long fails before anything is encoded.
+        for kind, items, length in (("video", videos, lambda v: float(v.get_duration())),
+                                    ("audio", audios, lambda a: a["waveform"].shape[-1] / int(a["sample_rate"]))):
+            total = sum(length(item) for item in items)
+            if total > REF_TOTAL_SECONDS:
+                raise ValueError(f"The reference {kind} clips add up to {total:.1f} s; together they can be at most {REF_TOTAL_SECONDS} s.")
+        size = 0
+        for kind, items, encode, mime in (("video", videos, _video_bytes, "video/mp4"), ("audio", audios, _wav_bytes, "audio/wav")):
+            for i, item in enumerate(items, 1):
+                data, _ = encode(item, i)
+                size += len(data)
+                content.append({"type": f"{kind}_url", f"{kind}_url": {"url": f"data:{mime};base64," + base64.b64encode(data).decode()},
+                                "role": f"reference_{kind}"})
+        if size > REF_MAX_BYTES:
+            raise ValueError(f"The reference videos and audio add up to {size / 2**20:.0f} MB; keep them under {REF_MAX_BYTES // 2**20} MB (shorter or smaller clips).")
 
         # Always send duration: without it the longest clip is held from the balance.
         body = {"model": MODELS[model], "content": content, "duration": duration,
                 "resolution": resolution, "ratio": ratio, "generate_audio": generate_audio}
-        status, out = _request("POST", f"{VIDEO_BASE}/contents/generations/tasks", key, body)
-        if status != 200 or "id" not in out:
-            raise RuntimeError(f"Submit failed ({status}): {json.dumps(out)}")
-        task_id = out["id"]
-        print(f"[HaryAI Seedance] task {task_id} submitted")
+        if draft:
+            body["draft"] = True
+        return _run_task(key, body, "Seedance")
 
-        # Poll every 10 s. Dropped connections, 429 and 5xx are retried: the task keeps running.
-        while True:
-            for _ in range(10):
-                _interrupted()
-                time.sleep(1)
-            try:
-                status, task = _request("GET", f"{VIDEO_BASE}/contents/generations/tasks/{task_id}", key)
-            except (urllib.error.URLError, OSError, TimeoutError):
-                continue
-            if status == 429 or status >= 500:
-                continue
-            if status != 200:
-                raise RuntimeError(f"Query failed ({status}): {json.dumps(task)}")
-            if task.get("status") == "failed":
-                # Failed and moderated tasks are refunded in full.
-                raise RuntimeError(f"Seedance task failed: {json.dumps(task.get('error'))}. Change the prompt or images and run again.")
-            if task.get("status") == "succeeded":
-                break
 
-        # The link needs no key, redirects to storage and expires after 24 hours.
-        out_dir = os.path.join(folder_paths.get_output_directory(), "haryai")
-        os.makedirs(out_dir, exist_ok=True)
-        path = os.path.join(out_dir, f"{task_id}.mp4")
-        for attempt in range(5):
-            try:
-                urllib.request.urlretrieve(task["content"]["video_url"], path)
-                break
-            except (urllib.error.URLError, OSError):
-                if attempt == 4:
-                    raise
-                time.sleep(5)
-        print(f"[HaryAI Seedance] saved {path}")
-        return (_video_output(path), task_id)
+class HaryAISeedanceFinal:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "draft_task_id": ("STRING", {"default": "", "tooltip": "The task_id of a Seedance 2.5 draft (draft on), finished within the last 14 days."}),
+                "model": (DRAFT_MODELS, {"default": "Seedance 2.5", "tooltip": "The draft's model."}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFF,
+                                 "tooltip": "Change it to render the final again. Not sent to the model."}),
+            },
+            "optional": {
+                "api_key": ("STRING", {"default": "", "tooltip": "Your HaryAI key. It is saved in the workflow file: clear it before you share one."}),
+            },
+        }
+
+    RETURN_TYPES = ("VIDEO", "STRING", "IMAGE")
+    RETURN_NAMES = ("video", "task_id", "last_frame")
+    OUTPUT_NODE = True
+    FUNCTION = "run"
+    CATEGORY = "HaryAI/video"
+    DESCRIPTION = "Turns a Seedance 2.5 draft into the 1080p final. It keeps the draft's prompt, references, duration and ratio."
+
+    def run(self, draft_task_id, model, seed, api_key=""):
+        key = (api_key or "").strip()
+        if not key:
+            raise ValueError(NO_KEY)
+        task = (draft_task_id or "").strip()
+        if not task:
+            raise ValueError("draft_task_id is empty: connect task_id from a Seedance 2.5 node with draft on.")
+        body = {"model": MODELS[model], "content": [{"type": "draft_task", "draft_task": {"id": task}}]}
+        return _run_task(key, body, "Seedance final")
 
 
 class HaryAIImage:
@@ -275,5 +411,6 @@ class HaryAIImage:
         return (torch.stack(tensors),)
 
 
-NODE_CLASS_MAPPINGS = {"HaryAISeedance": HaryAISeedance, "HaryAIImage": HaryAIImage}
-NODE_DISPLAY_NAME_MAPPINGS = {"HaryAISeedance": "Seedance 2.5 (HaryAI)", "HaryAIImage": "Seedream / Nano Banana (HaryAI)"}
+NODE_CLASS_MAPPINGS = {"HaryAISeedance": HaryAISeedance, "HaryAISeedanceFinal": HaryAISeedanceFinal, "HaryAIImage": HaryAIImage}
+NODE_DISPLAY_NAME_MAPPINGS = {"HaryAISeedance": "Seedance 2.5 (HaryAI)", "HaryAISeedanceFinal": "Seedance 2.5 Draft to Final (HaryAI)",
+                              "HaryAIImage": "Seedream / Nano Banana (HaryAI)"}

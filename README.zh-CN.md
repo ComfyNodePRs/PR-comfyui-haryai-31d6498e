@@ -9,8 +9,13 @@
 - 文生视频
 - 用首帧做图生视频，可以再加一张尾帧
 - 参考图保持同一个角色或同一件商品（最多 30 张，Flash 10 张）
+- 参考视频：照着它的动作、运镜或风格生成，也可以改视频或往后续写（最多接 3 个，合计不超过 30 秒）
+- 参考音频：照着音乐或人声生成（最多接 3 个，合计不超过 30 秒）
 - 生成声音，台词配音并对口型
-- 输出标准的 VIDEO（接 Save Video 节点）和任务 id
+- 草稿模式：先按 480p 的价格出一版 480p 草稿，满意的那版再出 1080p 成片（Seedance 2.5 有，Flash 没有）
+- 输出标准的 VIDEO（节点上直接预览）、任务 id，以及成片最后一帧的 IMAGE，可以接到下一段的首帧上接着拍
+
+**Seedance 2.5 Draft to Final (HaryAI)** 用草稿的任务 id 出 1080p 成片，沿用草稿的提示词、参考素材、时长和画面比例。
 
 **Seedream / Nano Banana (HaryAI)**，在 HaryAI/image 分类下：
 
@@ -29,6 +34,10 @@ git clone https://github.com/haryai-com/seedance-comfyui
 
 不需要额外安装 Python 包。装好后重启 ComfyUI。
 
+## 示例工作流
+
+在 ComfyUI 里打开 **Workflow → Browse Templates**，选 **seedance-comfyui**，里面有：用 Flash 出 480p 文生视频、用首帧做图生视频、用参考图保持角色一致、先出草稿再出 1080p 成片，以及用上一段的最后一帧接着拍。运行前先填写 `api_key`。
+
 ## Key
 
 在 [HaryAI 账户页](https://haryai.com/zh/dashboard?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui) 复制 key，填进节点的 `api_key`。key 会存进工作流文件，分享工作流之前记得清空。
@@ -46,8 +55,11 @@ git clone https://github.com/haryai-com/seedance-comfyui
 | seed | 输入不变但想重新生成时改一下。不改的话 ComfyUI 会直接用缓存的结果。不会传给模型 |
 | first_frame、last_frame | 图生视频 |
 | reference_images | 一批最多 30 张图（Flash 10 张），不能和首尾帧一起用 |
+| reference_video_1 到 3 | 要照着做、或者要修改、续写的视频：每段至少 2 秒、至少 480p，合计不超过 30 秒。参考视频的秒数按输入计费 |
+| reference_audio_1 到 3 | 音乐或人声：每段至少 2 秒，合计不超过 30 秒 |
+| draft | 只有 Seedance 2.5 有：不管 resolution 选什么，都出 480p 草稿。把 task_id 接到 Draft to Final 节点就能出 1080p |
 
-成片也会存到 `ComfyUI/output/haryai/<任务 id>.mp4`。
+在提示词里用 图片1、视频1、音频1 指代参考素材。成片也会存到 `ComfyUI/output/haryai/<任务 id>.mp4`。
 
 ## 图片节点的输入
 
@@ -72,4 +84,4 @@ git clone https://github.com/haryai-com/seedance-comfyui
 - [nano-banana-api](https://github.com/haryai-com/nano-banana-api)：用 OpenAI 图片接口或 Gemini 原生格式调 Nano Banana 2.1 和 2
 - 接口文档：[docs/video.md](https://haryai.com/docs/video.md)、[docs/image.md](https://haryai.com/docs/image.md)
 
-MIT 许可。价格截至 2026-11-28。
+MIT 许可。价格截至 2026-12-02。

@@ -9,8 +9,13 @@ ComfyUI nodes for ByteDance's Seedance 2.5 video and for Seedream 5.5 and Nano B
 - text to video
 - image to video from a first frame, optionally with a last frame
 - reference images that keep a character or a product (up to 30; Flash 10)
+- reference videos to follow for motion, camera or style, or to edit or extend (up to 3 inputs, together up to 30 s)
+- reference audio: music or a voice to follow (up to 3 inputs, together up to 30 s)
 - generated sound, and spoken lines with lip sync
-- outputs a standard VIDEO (connect Save Video) and the task id
+- draft mode: a 480p draft at the 480p price, then the 1080p final from the draft you like (Seedance 2.5, not Flash)
+- outputs a standard VIDEO with a preview on the node, the task id, and the clip's last frame as an IMAGE to start the next clip from
+
+**Seedance 2.5 Draft to Final (HaryAI)** renders the 1080p final of a draft from its task id. It keeps the draft's prompt, references, duration and ratio.
 
 **Seedream / Nano Banana (HaryAI)**, under HaryAI/image:
 
@@ -29,6 +34,10 @@ git clone https://github.com/haryai-com/seedance-comfyui
 
 No extra Python packages. Restart ComfyUI.
 
+## Example workflows
+
+In ComfyUI open **Workflow → Browse Templates** and pick **seedance-comfyui**: text to video at 480p with Flash, image to video from a first frame, reference images that keep a character, a draft and then its 1080p final, and continuing a shot from the last frame. Fill in `api_key` before you run one.
+
 ## Key
 
 Copy a key from your [HaryAI account page](https://haryai.com/en/dashboard?utm_source=github&utm_medium=readme&utm_campaign=seedance-comfyui) into the node's `api_key` field. It is saved inside the workflow file, so clear it before you share a workflow.
@@ -46,8 +55,11 @@ Copy a key from your [HaryAI account page](https://haryai.com/en/dashboard?utm_s
 | seed | Change it to make a new clip from the same inputs. ComfyUI reuses a cached result otherwise. Not sent to the model |
 | first_frame, last_frame | Image to video |
 | reference_images | A batch of up to 30 images (Flash: 10). Not together with first and last frame |
+| reference_video_1 to 3 | Videos to follow or to edit or extend: each 2 s or longer and at least 480p, together up to 30 s. Their seconds are billed as input |
+| reference_audio_1 to 3 | Music or a voice: each 2 s or longer, together up to 30 s |
+| draft | Seedance 2.5 only: a 480p draft whatever resolution says. Connect task_id to Draft to Final for the 1080p video |
 
-The clip is also saved to `ComfyUI/output/haryai/<task id>.mp4`.
+Refer to references in the prompt as image 1, video 1, audio 1. The clip is also saved to `ComfyUI/output/haryai/<task id>.mp4`.
 
 ## Image inputs
 
@@ -72,4 +84,4 @@ From your HaryAI balance. Video per second: Seedance 2.5 at 720p $0.203, Seedanc
 - [nano-banana-api](https://github.com/haryai-com/nano-banana-api): Nano Banana 2.1 and 2 through the OpenAI images API or Gemini's own format
 - API reference: [docs/video.md](https://haryai.com/docs/video.md), [docs/image.md](https://haryai.com/docs/image.md)
 
-MIT. Prices as of 2026-11-28.
+MIT. Prices as of 2026-12-02.
