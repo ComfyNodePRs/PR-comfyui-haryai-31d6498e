@@ -52,7 +52,7 @@ The clip is also saved to `ComfyUI/output/haryai/<task id>.mp4`.
 | prompt | What you want written |
 | model | DeepSeek V4.1 Flash or DeepSeek V4 Pro |
 | system | Standing instructions, for example "Write one Seedance video prompt: subject, action, camera, light, style. Reply with the prompt only." |
-| temperature, max_tokens | How varied, and the longest reply |
+| temperature, max_tokens | How varied, and the longest reply. max_tokens counts the thinking the model does before it answers (often 1,000 tokens or more), so keep it in the thousands |
 | images | Images for the model to look at (DeepSeek V4.1 Flash) |
 
 ## Cost

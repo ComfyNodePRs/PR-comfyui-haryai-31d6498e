@@ -419,7 +419,7 @@ class HaryAIChat:
                 "system": ("STRING", {"multiline": True, "default": "",
                                       "tooltip": "Standing instructions, for example: Write one Seedance video prompt in English: subject, action, camera, light, style. Reply with the prompt only."}),
                 "temperature": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.1, "tooltip": "Lower is steadier, higher is more varied."}),
-                "max_tokens": ("INT", {"default": 4096, "min": 1, "max": 65536, "tooltip": "The longest reply, in tokens. Billed by what is actually written."}),
+                "max_tokens": ("INT", {"default": 4096, "min": 1, "max": 65536, "tooltip": "The longest reply in tokens, counting the model's thinking before it answers (often 1,000 or more): keep it in the thousands. Billed by what is actually written."}),
                 "seed": _seed(),
             },
             "optional": {
@@ -454,7 +454,7 @@ class HaryAIChat:
             raise RuntimeError(f"Chat request failed ({status}): {json.dumps(out)}")
         text = (choices[0].get("message") or {}).get("content") or ""
         if not text.strip():
-            raise RuntimeError(f"The model returned no text (finish_reason: {choices[0].get('finish_reason')}). Raise max_tokens or change the prompt.")
+            raise RuntimeError(f"The model returned no text (finish_reason: {choices[0].get('finish_reason')}). It may have spent max_tokens thinking: raise max_tokens (a few thousand).")
         return (text.strip(),)
 
 

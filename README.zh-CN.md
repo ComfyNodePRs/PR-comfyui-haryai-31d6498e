@@ -52,7 +52,7 @@ git clone https://github.com/haryai-com/comfyui-haryai
 | prompt | 要写的内容 |
 | model | DeepSeek V4.1 Flash、DeepSeek V4 Pro |
 | system | 固定的要求，例如「写一段 Seedance 视频提示词：主体、动作、镜头、光线、风格。只回复提示词。」 |
-| temperature、max_tokens | 回复的变化程度和最长长度 |
+| temperature、max_tokens | 回复的变化程度和最长长度。max_tokens 包括模型回答前的思考（常常超过 1000 token），所以设成几千 |
 | images | 让模型看的图片（DeepSeek V4.1 Flash） |
 
 ## 费用
